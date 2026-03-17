@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N-Queens Backtracking Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --bg2: #141418;
+    --bg3: #1c1c22;
+    --border: #2a2a35;
+    --amber: #e8a020;
+    --amber-dim: #7a5010;
+    --amber-glow: rgba(232,160,32,0.18);
+    --red: #d94040;
+    --red-dim: #5a1a1a;
+    --green: #2ecc71;
+    --green-dim: #1a4a2e;
+    --teal: #1db8a0;
+    --text: #f0ede8;
+    --text-dim: #7a7880;
+    --text-mid: #b0acb0;
+    --cell-light: #2a2a35;
+    --cell-dark: #18181f;
+    --cell-border: #33333f;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 900;
+    color: var(--amber);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .header p {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1fr auto 320px;
+    gap: 2rem;
+    width: 100%;
+    max-width: 1200px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .main-layout {
+      grid-template-columns: 1fr;
+    }
+    .right-panel { order: -1; }
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-title::before {
+    content: '';
+    width: 3px;
+    height: 12px;
+    background: var(--amber);
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  /* CONTROLS */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .size-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .size-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .size-input {
+    width: 60px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    padding: 6px;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  .size-input::-webkit-outer-spin-button,
+  .size-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .size-input:focus { border-color: var(--amber); }
+
+  .size-btn {
+    width: 32px;
+    height: 32px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    font-family: monospace;
+  }
+  .size-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #0d0d0f;
+  }
+  .btn-primary:hover { background: #f0b030; }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-outline {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-mid);
+  }
+  .btn-outline:hover { border-color: var(--text-mid); color: var(--text); }
+  .btn-outline:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-danger {
+    background: transparent;
+    border-color: var(--red-dim);
+    color: var(--red);
+  }
+  .btn-danger:hover { background: var(--red-dim); }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 0.8rem;
+  }
+
+  .speed-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  input[type="range"].speed-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"].speed-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--amber);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .speed-val {
+    font-size: 11px;
+    color: var(--amber);
+    min-width: 40px;
+  }
+
+  /* BOARD */
+  .board-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #board-container {
+    display: inline-block;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .board-grid {
+    display: grid;
+  }
+
+  .cell {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background 0.15s;
+  }
+
+  .cell.light { background: var(--cell-light); }
+  .cell.dark  { background: var(--cell-dark); }
+
+  .cell.placing {
+    animation: place-flash 0.3s ease;
+  }
+
+  .cell.backtrack {
+    animation: back-flash 0.4s ease;
+  }
+
+  .cell.conflict {
+    background: var(--red-dim) !important;
+  }
+
+  .cell.highlight-row,
+  .cell.highlight-col,
+  .cell.highlight-diag {
+    background: rgba(232,160,32,0.06) !important;
+  }
+
+  @keyframes place-flash {
+    0%   { background: rgba(232,160,32,0.5); }
+    100% { background: inherit; }
+  }
+
+  @keyframes back-flash {
+    0%   { background: rgba(217,64,64,0.6); }
+    60%  { background: rgba(217,64,64,0.3); }
+    100% { background: inherit; }
+  }
+
+  .queen {
+    font-size: 0;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .queen svg {
+    width: 34px;
+    height: 34px;
+    filter: drop-shadow(0 0 6px rgba(232,160,32,0.5));
+    transition: opacity 0.2s;
+  }
+
+  .queen.backtrack-queen svg {
+    filter: drop-shadow(0 0 6px rgba(217,64,64,0.8));
+    animation: queen-remove 0.35s ease forwards;
+  }
+
+  @keyframes queen-remove {
+    0%   { opacity: 1; transform: scale(1); }
+    50%  { opacity: 0.5; transform: scale(1.3); }
+    100% { opacity: 0; transform: scale(0.4); }
+  }
+
+  .queen-placed svg {
+    animation: queen-land 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes queen-land {
+    0%   { transform: scale(0.4) translateY(-10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    flex: 1;
+    min-width: 80px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--amber);
+    line-height: 1;
+  }
+
+  .stat-value.red  { color: var(--red); }
+  .stat-value.teal { color: var(--teal); }
+  .stat-value.green{ color: var(--green); }
+
+  /* LOG */
+  .log-box {
+    height: 160px;
+    overflow-y: auto;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--text-mid);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .log-entry {
+    padding: 1px 0;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .log-step {
+    color: var(--text-dim);
+    font-size: 10px;
+    min-width: 40px;
+    flex-shrink: 0;
+  }
+
+  .log-place   { color: var(--amber); }
+  .log-back    { color: var(--red); }
+  .log-found   { color: var(--green); }
+  .log-try     { color: var(--teal); }
+
+  /* RIGHT PANEL */
+  .right-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+
+  /* SOLUTIONS GRID */
+  .solutions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .mini-board {
+    cursor: pointer;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .mini-board:hover { border-color: var(--amber); transform: scale(1.04); }
+  .mini-board.active { border-color: var(--teal); }
+
+  .mini-board canvas {
+    display: block;
+    width: 100%;
+  }
+
+  .no-solutions {
+    color: var(--text-dim);
+    font-size: 12px;
+    text-align: center;
+    padding: 2rem 0;
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 11px;
+    color: var(--text-mid);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* CURRENT SOLUTION DISPLAY */
+  .current-sol-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-top: 6px;
+  }
+
+  /* STATUS BADGE */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid;
+  }
+
+  .badge-idle    { border-color: var(--border); color: var(--text-dim); }
+  .badge-running { border-color: var(--amber); color: var(--amber); }
+  .badge-done    { border-color: var(--green); color: var(--green); }
+  .badge-back    { border-color: var(--red); color: var(--red); }
+
+  .pulse { animation: pulse-dot 1s infinite; }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .center-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .row-indicator {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+    font-size: 10px;
+    color: var(--text-dim);
+    padding: 4px 0;
+    text-align: right;
+  }
+
+  .row-num {
+    line-height: 60px;
+    padding-right: 6px;
+  }
+
+  .board-outer {
+    display: flex;
+    gap: 4px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>N-Queens</h1>
+  <p>Backtracking Visualizer</p>
+</div>
+
+<div class="main-layout">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <!-- Controls -->
+    <div class="panel">
+      <div class="panel-title">Configuration</div>
+      <div class="controls-row">
+        <div class="size-control">
+          <span class="size-label">N =</span>
+          <button class="size-btn" id="dec-btn">−</button>
+          <input type="number" class="size-input" id="n-input" value="6" min="4" max="10">
+          <button class="size-btn" id="inc-btn">+</button>
+        </div>
+        <button class="btn btn-primary" id="start-btn">▶ Start</button>
+        <button class="btn btn-outline" id="pause-btn" disabled>⏸ Pause</button>
+        <button class="btn btn-outline" id="step-btn" disabled>Step →</button>
+        <button class="btn btn-danger"  id="reset-btn">↺ Reset</button>
+      </div>
+      <div class="speed-row">
+        <span class="speed-label">Speed</span>
+        <input type="range" class="speed-slider" id="speed-slider" min="1" max="10" value="5">
+        <span class="speed-val" id="speed-val">5×</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="panel">
+      <div class="panel-title">Live Stats</div>
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-label">Step</div>
+          <div class="stat-value" id="stat-step">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Queens</div>
+          <div class="stat-value" id="stat-queens">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Backtracks</div>
+          <div class="stat-value red" id="stat-backs">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Solutions</div>
+          <div class="stat-value green" id="stat-sols">0</div>
+        </div>
+      </div>
+      <div style="margin-top:0.8rem; display:flex; align-items:center; justify-content: space-between;">
+        <span class="status-badge badge-idle" id="status-badge">
+          <span class="dot"></span> Idle
+        </span>
+        <span style="font-size:11px; color:var(--text-dim);" id="row-status">Place queen in row 0</span>
+      </div>
+    </div>
+
+    <!-- Board -->
+    <div class="panel">
+      <div class="panel-title">Board</div>
+      <div class="board-wrap">
+        <div class="board-outer">
+          <div class="row-indicator" id="row-nums"></div>
+          <div id="board-container">
+            <div class="board-grid" id="board"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="panel">
+      <div class="panel-title">Legend</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div> Queen placed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Backtrack</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Solution found</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div> Trying position</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red-dim)"></div> Conflict zone</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="panel">
+      <div class="panel-title">Step Log</div>
+      <div class="log-box" id="log-box">
+        <div class="log-entry"><span class="log-step">#000</span><span style="color:var(--text-dim)">Waiting to start...</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CENTER (board moved left) -->
+  <div></div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel">
+      <div class="panel-title">All Solutions</div>
+      <div class="solutions-grid" id="solutions-grid">
+        <div class="no-solutions">Run the algorithm<br>to find solutions</div>
+      </div>
+    </div>
+
+    <div class="panel" id="algo-panel">
+      <div class="panel-title">Algorithm</div>
+      <div style="font-size:11px; color:var(--text-mid); line-height:1.9;">
+        <div id="algo-line-0"  class="algo-line" style="color:var(--text-dim)">solve(row = 0)</div>
+        <div id="algo-line-1"  class="algo-line" style="padding-left:1em; color:var(--text-dim)">for col in 0..N:</div>
+        <div id="algo-line-2"  class="algo-line" style="padding-left:2em; color:var(--text-dim)">if isSafe(row, col):</div>
+        <div id="algo-line-3"  class="algo-line" style="padding-left:3em; color:var(--text-dim)">place(row, col) ← <span style="color:var(--amber)">▪ try</span></div>
+        <div id="algo-line-4"  class="algo-line" style="padding-left:3em; color:var(--text-dim)">if row == N-1:</div>
+        <div id="algo-line-5"  class="algo-line" style="padding-left:4em; color:var(--text-dim)">record solution ← <span style="color:var(--green)">✓ found</span></div>
+        <div id="algo-line-6"  class="algo-line" style="padding-left:3em; color:var(--text-dim)">else:</div>
+        <div id="algo-line-7"  class="algo-line" style="padding-left:4em; color:var(--text-dim)">solve(row + 1)</div>
+        <div id="algo-line-8"  class="algo-line" style="padding-left:3em; color:var(--text-dim)">remove(row, col) ← <span style="color:var(--red)">↩ backtrack</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUEEN_SVG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="50,8 38,38 8,38 30,58 20,88 50,68 80,88 70,58 92,38 62,38" fill="#e8a020" stroke="#a06010" stroke-width="2"/>
+  <circle cx="50" cy="8" r="7" fill="#f0c040"/>
+  <circle cx="8" cy="38" r="5" fill="#f0c040"/>
+  <circle cx="92" cy="38" r="5" fill="#f0c040"/>
+  <circle cx="20" cy="88" r="5" fill="#f0c040"/>
+  <circle cx="80" cy="88" r="5" fill="#f0c040"/>
+</svg>`;
+
+const QUEEN_SVG_RED = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <polygon points="50,8 38,38 8,38 30,58 20,88 50,68 80,88 70,58 92,38 62,38" fill="#d94040" stroke="#801010" stroke-width="2"/>
+  <circle cx="50" cy="8" r="7" fill="#ff6060"/>
+  <circle cx="8" cy="38" r="5" fill="#ff6060"/>
+  <circle cx="92" cy="38" r="5" fill="#ff6060"/>
+  <circle cx="20" cy="88" r="5" fill="#ff6060"/>
+  <circle cx="80" cy="88" r="5" fill="#ff6060"/>
+</svg>`;
+
+let N = 6;
+let steps = [];
+let stepIdx = 0;
+let queens = [];
+let solutions = [];
+let running = false;
+let paused = false;
+let animTimer = null;
+let stepCount = 0, backCount = 0, solCount = 0;
+
+const boardEl     = document.getElementById('board');
+const boardCont   = document.getElementById('board-container');
+const logBox      = document.getElementById('log-box');
+const solGrid     = document.getElementById('solutions-grid');
+const statusBadge = document.getElementById('status-badge');
+const rowStatus   = document.getElementById('row-status');
+const rowNums     = document.getElementById('row-nums');
+const speedSlider = document.getElementById('speed-slider');
+const speedVal    = document.getElementById('speed-val');
+
+const statStep   = document.getElementById('stat-step');
+const statQueens = document.getElementById('stat-queens');
+const statBacks  = document.getElementById('stat-backs');
+const statSols   = document.getElementById('stat-sols');
+
+const startBtn  = document.getElementById('start-btn');
+const pauseBtn  = document.getElementById('pause-btn');
+const stepBtn   = document.getElementById('step-btn');
+const resetBtn  = document.getElementById('reset-btn');
+const nInput    = document.getElementById('n-input');
+const decBtn    = document.getElementById('dec-btn');
+const incBtn    = document.getElementById('inc-btn');
+
+speedSlider.addEventListener('input', () => {
+  speedVal.textContent = speedSlider.value + '×';
+});
+
+decBtn.addEventListener('click', () => {
+  if (N > 4) { N--; nInput.value = N; initBoard(); }
+});
+incBtn.addEventListener('click', () => {
+  if (N < 10) { N++; nInput.value = N; initBoard(); }
+});
+nInput.addEventListener('change', () => {
+  const v = Math.max(4, Math.min(10, parseInt(nInput.value) || 6));
+  N = v; nInput.value = N; initBoard();
+});
+
+startBtn.addEventListener('click',  startAlgo);
+pauseBtn.addEventListener('click',  togglePause);
+stepBtn.addEventListener('click',   doOneStep);
+resetBtn.addEventListener('click',  resetAll);
+
+function getDelay() {
+  const s = parseInt(speedSlider.value);
+  const delays = [800, 600, 400, 280, 180, 110, 65, 35, 15, 5];
+  return delays[s - 1];
+}
+
+function initBoard() {
+  const cellSize = Math.min(60, Math.floor(Math.min(500, window.innerWidth - 80) / N));
+  boardEl.style.gridTemplateColumns = `repeat(${N}, ${cellSize}px)`;
+  boardEl.innerHTML = '';
+  rowNums.innerHTML = '';
+
+  for (let r = 0; r < N; r++) {
+    const rn = document.createElement('div');
+    rn.className = 'row-num';
+    rn.style.lineHeight = cellSize + 'px';
+    rn.style.fontSize = '10px';
+    rn.style.color = 'var(--text-dim)';
+    rn.style.minWidth = '18px';
+    rn.style.textAlign = 'right';
+    rn.textContent = r;
+    rowNums.appendChild(rn);
+
+    for (let c = 0; c < N; c++) {
+      const cell = document.createElement('div');
+      cell.className = `cell ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+      cell.style.width = cell.style.height = cellSize + 'px';
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      boardEl.appendChild(cell);
+    }
+  }
+
+  queens = Array(N).fill(-1);
+  statStep.textContent = '0';
+  statQueens.textContent = '0';
+  statBacks.textContent = '0';
+  statSols.textContent = '0';
+  setStatus('idle');
+  rowStatus.textContent = 'Configure and press Start';
+}
+
+function getCell(r, c) {
+  return boardEl.children[r * N + c];
+}
+
+function renderQueens() {
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const cell = getCell(r, c);
+      cell.innerHTML = '';
+      cell.classList.remove('conflict', 'highlight-row', 'highlight-col', 'highlight-diag');
+    }
+  }
+  for (let r = 0; r < N; r++) {
+    if (queens[r] !== -1) {
+      const cell = getCell(r, queens[r]);
+      const q = document.createElement('div');
+      q.className = 'queen queen-placed';
+      q.innerHTML = QUEEN_SVG;
+      cell.appendChild(q);
+    }
+  }
+}
+
+function setStatus(type, text) {
+  statusBadge.className = 'status-badge badge-' + type;
+  const dotClass = type === 'running' || type === 'back' ? ' pulse' : '';
+  statusBadge.innerHTML = `<span class="dot${dotClass}"></span> ${text || {idle:'Idle',running:'Running',done:'Complete',back:'Backtracking'}[type] || type}`;
+}
+
+function addLog(type, msg, step) {
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-step">#${String(step).padStart(3,'0')}</span><span class="log-${type}">${msg}</span>`;
+  logBox.insertBefore(entry, logBox.firstChild);
+  if (logBox.children.length > 120) logBox.removeChild(logBox.lastChild);
+}
+
+function highlightAlgo(line) {
+  for (let i = 0; i < 9; i++) {
+    const el = document.getElementById('algo-line-' + i);
+    if (el) el.style.background = i === line ? 'rgba(232,160,32,0.15)' : 'transparent';
+  }
+}
+
+// Generate all steps for the backtracking algorithm
+function generateSteps() {
+  const result = [];
+  const board = Array(N).fill(-1);
+  const allSols = [];
+
+  function isSafe(row, col) {
+    for (let r = 0; r < row; r++) {
+      if (board[r] === col) return false;
+      if (Math.abs(board[r] - col) === Math.abs(r - row)) return false;
+    }
+    return true;
+  }
+
+  function solve(row) {
+    if (row === N) {
+      allSols.push([...board]);
+      result.push({ type: 'found', board: [...board], sol: [...board] });
+      return;
+    }
+    for (let col = 0; col < N; col++) {
+      result.push({ type: 'try', row, col, board: [...board] });
+      if (isSafe(row, col)) {
+        board[row] = col;
+        result.push({ type: 'place', row, col, board: [...board] });
+        solve(row + 1);
+        result.push({ type: 'backtrack', row, col, board: [...board] });
+        board[row] = -1;
+      } else {
+        result.push({ type: 'conflict', row, col, board: [...board] });
+      }
+    }
+  }
+
+  solve(0);
+  result.push({ type: 'done', solutions: allSols });
+  return { steps: result, solutions: allSols };
+}
+
+function startAlgo() {
+  resetBoard();
+  const gen = generateSteps();
+  steps = gen.steps;
+  solutions = gen.solutions;
+  stepIdx = 0;
+  stepCount = 0; backCount = 0; solCount = 0;
+  running = true; paused = false;
+  startBtn.disabled = true;
+  pauseBtn.disabled = false;
+  stepBtn.disabled = false;
+  nInput.disabled = true;
+  decBtn.disabled = true;
+  incBtn.disabled = true;
+  logBox.innerHTML = '';
+  setStatus('running');
+  runLoop();
+}
+
+function resetBoard() {
+  clearTimeout(animTimer);
+  queens = Array(N).fill(-1);
+  renderQueens();
+  solGrid.innerHTML = '<div class="no-solutions">Running...</div>';
+}
+
+function togglePause() {
+  paused = !paused;
+  pauseBtn.textContent = paused ? '▶ Resume' : '⏸ Pause';
+  if (!paused) runLoop();
+}
+
+function doOneStep() {
+  if (stepIdx < steps.length) {
+    processStep(steps[stepIdx++]);
+  }
+}
+
+function runLoop() {
+  if (!running || paused) return;
+  if (stepIdx >= steps.length) return;
+  processStep(steps[stepIdx++]);
+  if (stepIdx < steps.length) {
+    animTimer = setTimeout(runLoop, getDelay());
+  }
+}
+
+function processStep(s) {
+  stepCount++;
+  statStep.textContent = stepCount;
+
+  if (s.type === 'place') {
+    queens = [...s.board];
+    renderQueens();
+    const cell = getCell(s.row, s.col);
+    cell.classList.add('placing');
+    setTimeout(() => cell.classList.remove('placing'), 300);
+    const queued = queens.filter(q => q !== -1).length;
+    statQueens.textContent = queued;
+    setStatus('running');
+    rowStatus.textContent = `Row ${s.row}: placed at col ${s.col}`;
+    addLog('place', `Row ${s.row} → col ${s.col} ♛`, stepCount);
+    highlightConflicts();
+    highlightAlgo(3);
+
+  } else if (s.type === 'backtrack') {
+    const cell = getCell(s.row, s.col);
+    cell.classList.add('backtrack');
+    setTimeout(() => cell.classList.remove('backtrack'), 400);
+    queens[s.row] = -1;
+    renderQueens();
+    backCount++;
+    const queued = queens.filter(q => q !== -1).length;
+    statQueens.textContent = queued;
+    statBacks.textContent = backCount;
+    setStatus('back');
+    rowStatus.textContent = `Backtrack: removing row ${s.row}`;
+    addLog('back', `↩ Backtrack row ${s.row}, col ${s.col}`, stepCount);
+    highlightAlgo(8);
+
+  } else if (s.type === 'found') {
+    queens = [...s.sol];
+    renderQueens();
+    solCount++;
+    statSols.textContent = solCount;
+    addLog('found', `✓ Solution #${solCount} found!`, stepCount);
+    setStatus('running', 'Solution Found!');
+    rowStatus.textContent = `Solution #${solCount} discovered!`;
+    addMiniBoard(s.sol, solCount);
+    highlightAlgo(5);
+    flashBoard('#2ecc71');
+
+  } else if (s.type === 'try') {
+    clearHighlights();
+    highlightAlgo(2);
+
+  } else if (s.type === 'conflict') {
+    const cell = getCell(s.row, s.col);
+    cell.classList.add('conflict');
+    setTimeout(() => cell.classList.remove('conflict'), 220);
+    highlightAlgo(2);
+
+  } else if (s.type === 'done') {
+    running = false;
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    stepBtn.disabled = true;
+    nInput.disabled = false;
+    decBtn.disabled = false;
+    incBtn.disabled = false;
+    setStatus('done', `Done — ${solCount} solutions`);
+    rowStatus.textContent = `Complete! ${solCount} solution${solCount !== 1 ? 's' : ''} found`;
+    addLog('found', `━━ Done: ${solCount} solutions, ${backCount} backtracks ━━`, stepCount);
+    highlightAlgo(-1);
+    if (solutions.length > 0 && solGrid.querySelector('.no-solutions')) {
+      solGrid.innerHTML = '';
+      solutions.forEach((sol, i) => addMiniBoard(sol, i + 1));
+    }
+  }
+}
+
+function clearHighlights() {
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const cell = getCell(r, c);
+      cell.classList.remove('conflict', 'highlight-row', 'highlight-col', 'highlight-diag');
+    }
+  }
+}
+
+function highlightConflicts() {
+  clearHighlights();
+}
+
+function flashBoard(color) {
+  boardCont.style.boxShadow = `0 0 20px ${color}55`;
+  setTimeout(() => boardCont.style.boxShadow = '', 600);
+}
+
+function addMiniBoard(sol, idx) {
+  const existing = solGrid.querySelector('.no-solutions');
+  if (existing) solGrid.innerHTML = '';
+
+  const sz = 8;
+  const n = sol.length;
+  const canvas = document.createElement('canvas');
+  canvas.width = n * sz;
+  canvas.height = n * sz;
+  canvas.style.width = '100%';
+  canvas.style.height = 'auto';
+  const ctx = canvas.getContext('2d');
+
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#2a2a35' : '#18181f';
+      ctx.fillRect(c * sz, r * sz, sz, sz);
+    }
+  }
+  for (let r = 0; r < n; r++) {
+    if (sol[r] !== -1) {
+      ctx.fillStyle = '#e8a020';
+      ctx.beginPath();
+      ctx.arc(sol[r] * sz + sz/2, r * sz + sz/2, sz * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'mini-board';
+  wrap.title = `Solution #${idx}`;
+  wrap.appendChild(canvas);
+  const lbl = document.createElement('div');
+  lbl.style.cssText = 'font-size:9px;text-align:center;color:var(--text-dim);padding:2px 0;';
+  lbl.textContent = '#' + idx;
+  wrap.appendChild(lbl);
+
+  wrap.addEventListener('click', () => {
+    document.querySelectorAll('.mini-board').forEach(b => b.classList.remove('active'));
+    wrap.classList.add('active');
+    queens = [...sol];
+    renderQueens();
+    rowStatus.textContent = `Showing solution #${idx}`;
+  });
+
+  solGrid.appendChild(wrap);
+}
+
+function resetAll() {
+  clearTimeout(animTimer);
+  running = false; paused = false;
+  steps = []; stepIdx = 0;
+  stepCount = 0; backCount = 0; solCount = 0;
+  queens = Array(N).fill(-1);
+  renderQueens();
+  statStep.textContent = '0';
+  statQueens.textContent = '0';
+  statBacks.textContent = '0';
+  statSols.textContent = '0';
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  pauseBtn.textContent = '⏸ Pause';
+  stepBtn.disabled = true;
+  nInput.disabled = false;
+  decBtn.disabled = false;
+  incBtn.disabled = false;
+  logBox.innerHTML = '<div class="log-entry"><span class="log-step">#000</span><span style="color:var(--text-dim)">Reset. Ready.</span></div>';
+  solGrid.innerHTML = '<div class="no-solutions">Run the algorithm<br>to find solutions</div>';
+  setStatus('idle');
+  rowStatus.textContent = 'Configure and press Start';
+  highlightAlgo(-1);
+  boardCont.style.boxShadow = '';
+}
+
+// Init
+initBoard();
+</script>
+</body>
+</html>
